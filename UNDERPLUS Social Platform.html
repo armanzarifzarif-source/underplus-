@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNDERPLUS - Platform Video & Sosial</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* Hide scrollbar for stories */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Story Ring Animation */
+        .story-ring {
+            background: linear-gradient(45deg, #ffffff, #737373, #ffffff);
+            padding: 2px;
+        }
+    </style>
+</head>
+<body class="bg-black text-white min-h-screen flex flex-col">
+
+    <!-- Custom Inline SVG Definitions for Brand Logo & Verified Badge -->
+    <svg class="hidden" aria-hidden="true">
+        <!-- Logo UNDERPLUS (Rounded Hollow Plus) -->
+        <symbol id="underplus-logo" viewBox="0 0 100 100">
+            <rect x="38" y="10" width="24" height="80" rx="12" fill="none" stroke="#ffffff" stroke-width="6"/>
+            <rect x="10" y="38" width="80" height="24" rx="12" fill="none" stroke="#ffffff" stroke-width="6"/>
+        </symbol>
+        <!-- Verified Badge (Tilted Blue Square with White Checkmark) -->
+        <symbol id="verified-badge" viewBox="0 0 100 100">
+            <g transform="rotate(10 50 50)">
+                <rect x="14" y="14" width="72" height="72" rx="12" fill="#0066ff"/>
+                <path d="M32 52 L45 65 L70 36" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+        </symbol>
+    </svg>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-80 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black z-[95] flex flex-col items-center justify-center p-4">
+        <svg class="w-16 h-16 animate-pulse mb-4"><use href="#underplus-logo"></use></svg>
+        <p class="text-neutral-400 text-sm font-medium tracking-wider">MEMUATKAN UNDERPLUS...</p>
+    </div>
+
+    <!-- Banned Account Screen -->
+    <div id="banned-screen" class="hidden fixed inset-0 bg-black z-[90] flex flex-col items-center justify-center p-6 text-center">
+        <div class="bg-red-950/40 border border-red-800/60 rounded-3xl p-8 max-w-sm w-full">
+            <i data-lucide="ban" class="w-14 h-14 text-red-500 mx-auto mb-4"></i>
+            <h2 class="text-2xl font-bold text-white mb-2">Akaun Disekat</h2>
+            <p class="text-neutral-400 text-sm mb-6">Akaun anda telah disekat oleh pentadbir (Admin) UNDERPLUS.</p>
+            <button onclick="switchAccount()" class="w-full py-3 bg-white text-black font-bold rounded-2xl hover:bg-neutral-200 transition">
+                Tukar Akaun
+            </button>
+        </div>
+    </div>
+
+    <!-- Auth / Onboarding Modal (Register with Unique Username & Password + Login) -->
+    <div id="auth-modal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-md z-[80] flex items-center justify-center p-4">
+        <div class="bg-neutral-950 border border-neutral-800 rounded-3xl p-8 max-w-md w-full shadow-2xl text-center">
+            <div class="flex flex-col items-center mb-5">
+                <svg class="w-16 h-16 mb-2"><use href="#underplus-logo"></use></svg>
+                <h1 class="text-3xl font-extrabold tracking-wider">UNDERPLUS</h1>
+                <p class="text-neutral-400 text-xs mt-1">Platform video & sosial tema monokrom.</p>
+            </div>
+
+            <!-- Tabs: Daftar vs Log Masuk -->
+            <div class="grid grid-cols-2 gap-2 bg-neutral-900 p-1 rounded-2xl mb-5 border border-neutral-800">
+                <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-sm font-bold bg-white text-black transition">Daftar Akaun</button>
+                <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-sm font-bold text-neutral-400 hover:text-white transition">Log Masuk</button>
+            </div>
+            
+            <!-- Register Form -->
+            <form id="register-form" class="space-y-3.5 text-left">
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1 ml-1">Username (Unik, tiada ruang)</label>
+                    <input type="text" id="reg-username" required maxlength="20" placeholder="Contoh: aimanhakim" 
+                           class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1 ml-1">Display Name (Nama Paparan)</label>
+                    <input type="text" id="reg-name" required maxlength="25" placeholder="Contoh: Aiman Hakim" 
+                           class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1 ml-1">Kata Laluan (Password)</label>
+                    <input type="password" id="reg-password" required minlength="4" placeholder="Minimum 4 aksara" 
+                           class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white transition">
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-white text-black font-bold rounded-2xl hover:bg-neutral-200 transition active:scale-[0.98] flex items-center justify-center gap-2 mt-2">
+                    <span>Daftar & Masuk</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </form>
+
+            <!-- Login Form -->
+            <form id="login-form" class="hidden space-y-3.5 text-left">
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1 ml-1">Username</label>
+                    <input type="text" id="login-username" required placeholder="Masukkan username anda" 
+                           class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1 ml-1">Kata Laluan (Password)</label>
+                    <input type="password" id="login-password" required placeholder="Masukkan kata laluan" 
+                           class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white transition">
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-white text-black font-bold rounded-2xl hover:bg-neutral-200 transition active:scale-[0.98] flex items-center justify-center gap-2 mt-2">
+                    <span>Log Masuk</span>
+                    <i data-lucide="log-in" class="w-5 h-5"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-neutral-900">
+                <button onclick="openAdminLoginModal()" class="text-xs text-blue-400 hover:text-blue-300 flex items-center justify-center gap-1.5 mx-auto transition">
+                    <svg class="w-4 h-4"><use href="#verified-badge"></use></svg>
+                    <span>Log Masuk sebagai Admin Rasmi</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="admin-login-modal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-md z-[85] flex items-center justify-center p-4">
+        <div class="bg-neutral-950 border border-blue-900/50 rounded-3xl p-8 max-w-md w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2">
+                    <svg class="w-7 h-7"><use href="#verified-badge"></use></svg>
+                    <h2 class="text-xl font-bold">Log Masuk Admin</h2>
+                </div>
+                <button onclick="closeModal('admin-login-modal')" class="p-2 hover:bg-neutral-900 rounded-full">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="admin-login-form" class="space-y-4">
+                <div>
+                    <label class="block text-left text-xs font-medium text-neutral-400 mb-1.5 ml-1">Username Admin</label>
+                    <input type="text" id="admin-username" required placeholder="Masukkan username admin" 
+                           class="w-full px-4 py-3.5 bg-neutral-900 border border-neutral-800 rounded-2xl text-white focus:outline-none focus:border-blue-500 transition">
+                </div>
+                <div>
+                    <label class="block text-left text-xs font-medium text-neutral-400 mb-1.5 ml-1">Kata Laluan Admin</label>
+                    <input type="password" id="admin-password" required placeholder="Masukkan kata laluan" 
+                           class="w-full px-4 py-3.5 bg-neutral-900 border border-neutral-800 rounded-2xl text-white focus:outline-none focus:border-blue-500 transition">
+                </div>
+                <button type="submit" class="w-full py-3.5 bg-blue-600 text-white font-bold rounded-2xl hover:bg-blue-500 transition active:scale-[0.98]">
+                    Sahkan & Masuk
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="main-app" class="hidden flex-1 flex flex-col max-w-6xl mx-auto w-full pb-20 md:pb-6">
+        
+        <!-- Top Header -->
+        <header class="sticky top-0 z-40 bg-black/80 backdrop-blur-lg border-b border-neutral-900 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('feed')">
+                <svg class="w-8 h-8"><use href="#underplus-logo"></use></svg>
+                <span class="font-extrabold text-xl tracking-wider hidden sm:inline">UNDERPLUS</span>
+            </div>
+
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex items-center gap-2 bg-neutral-900/60 p-1 rounded-2xl border border-neutral-800/80">
+                <button onclick="switchTab('feed')" data-tab="feed" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition">
+                    <i data-lucide="clapperboard" class="w-4 h-4"></i> Reels
+                </button>
+                <button onclick="openLiveModal()" class="px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-rose-500 hover:bg-rose-500/10 transition">
+                    <i data-lucide="radio" class="w-4 h-4"></i> Go Live
+                </button>
+                <button onclick="openUploadModal('reel')" class="px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-white hover:bg-neutral-800 transition">
+                    <i data-lucide="plus-square" class="w-4 h-4"></i> Upload
+                </button>
+                <button onclick="switchTab('dm')" data-tab="dm" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-neutral-300 hover:text-white transition">
+                    <i data-lucide="message-square" class="w-4 h-4"></i> DM
+                </button>
+                <button onclick="switchTab('notifications')" data-tab="notifications" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-neutral-300 hover:text-white transition relative">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    <span id="desktop-notif-dot" class="hidden w-2 h-2 bg-rose-500 rounded-full absolute top-1.5 right-2"></span>
+                </button>
+                <button id="desktop-admin-btn" onclick="switchTab('admin')" data-tab="admin" class="hidden nav-btn px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 text-blue-400 transition">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> Admin Panel
+                </button>
+            </nav>
+
+            <!-- User Profile Trigger -->
+            <div class="flex items-center gap-2">
+                <button onclick="switchTab('notifications')" class="md:hidden p-2 bg-neutral-900 border border-neutral-800 rounded-full relative">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    <span id="mobile-notif-dot" class="hidden w-2 h-2 bg-rose-500 rounded-full absolute top-1 right-1"></span>
+                </button>
+                <button onclick="switchTab('profile')" class="flex items-center gap-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-full py-1 pl-1 pr-3 transition">
+                    <div id="header-avatar" class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center font-bold text-xs overflow-hidden">U</div>
+                    <span id="header-name" class="text-sm font-semibold max-w-[100px] truncate">User</span>
+                    <svg id="header-verified" class="hidden w-4 h-4"><use href="#verified-badge"></use></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stories Bar -->
+        <section id="stories-section" class="px-4 py-4 border-b border-neutral-900 overflow-x-auto no-scrollbar">
+            <div id="stories-container" class="flex items-center gap-4 min-w-max">
+                <button onclick="openUploadModal('story')" class="flex flex-col items-center gap-1.5 group">
+                    <div class="w-16 h-16 rounded-full bg-neutral-900 border-2 border-dashed border-neutral-700 group-hover:border-white flex items-center justify-center transition">
+                        <i data-lucide="plus" class="w-6 h-6 text-neutral-400 group-hover:text-white"></i>
+                    </div>
+                    <span class="text-xs text-neutral-400 font-medium">Story Baru</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Tab: Feed (Reels & Live) -->
+        <main id="tab-feed" class="flex-1 px-3 sm:px-4 py-4 sm:py-6 max-w-2xl mx-auto w-full space-y-5">
+            <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-neutral-500 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="feed-search-input" oninput="renderFeed()" placeholder="Cari pengguna, @username, atau #hashtag..." 
+                       class="w-full pl-11 pr-4 py-3 bg-neutral-950 border border-neutral-800 rounded-2xl text-sm text-white focus:outline-none focus:border-white transition">
+            </div>
+
+            <div id="reels-feed" class="space-y-5">
+                <div class="text-center py-16 bg-neutral-950 border border-neutral-900 rounded-3xl px-4">
+                    <i data-lucide="video" class="w-12 h-12 text-neutral-700 mx-auto mb-3"></i>
+                    <p class="text-neutral-400 font-medium">Belum ada Reel atau Video.</p>
+                    <button onclick="openUploadModal('reel')" class="mt-4 px-5 py-2.5 bg-white text-black text-sm font-bold rounded-xl hover:bg-neutral-200 transition">
+                        Muat Naik Reel Pertama
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Tab: Direct Messages (DM / Chat) -->
+        <main id="tab-dm" class="hidden flex-1 px-4 py-6 max-w-4xl mx-auto w-full">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 h-[70vh]">
+                <div class="bg-neutral-950 border border-neutral-900 rounded-3xl p-4 overflow-y-auto">
+                    <h2 class="font-bold text-lg mb-3 flex items-center gap-2"><i data-lucide="message-square" class="w-5 h-5"></i> Mesej (DM)</h2>
+                    <div id="dm-users-list" class="space-y-2"></div>
+                </div>
+                <div class="md:col-span-2 bg-neutral-950 border border-neutral-900 rounded-3xl flex flex-col overflow-hidden">
+                    <div id="dm-chat-header" class="p-4 border-b border-neutral-900 font-bold text-sm text-neutral-400">
+                        Pilih pengguna untuk memulakan sembang
+                    </div>
+                    <div id="dm-messages-list" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+                    <form id="dm-form" class="p-3 border-t border-neutral-900 flex gap-2 hidden">
+                        <input type="text" id="dm-input" required placeholder="Tulis mesej..." 
+                               class="flex-1 bg-neutral-900 border border-neutral-800 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-white">
+                        <button type="submit" class="px-5 py-2.5 bg-white text-black font-bold rounded-2xl text-sm hover:bg-neutral-200 transition">
+                            Hantar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </main>
+
+        <!-- Tab: Notifikasi -->
+        <main id="tab-notifications" class="hidden flex-1 px-4 py-6 max-w-2xl mx-auto w-full">
+            <div class="bg-neutral-950 border border-neutral-900 rounded-3xl p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="font-bold text-xl flex items-center gap-2"><i data-lucide="bell" class="w-5 h-5"></i> Notifikasi</h2>
+                    <button onclick="markNotificationsRead()" class="text-xs text-neutral-400 hover:text-white transition">Tanda semua dibaca</button>
+                </div>
+                <div id="notifications-list" class="space-y-3">
+                    <p class="text-center text-neutral-500 py-8 text-sm">Belum ada notifikasi baharu.</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Tab: Profile -->
+        <main id="tab-profile" class="hidden flex-1 px-4 py-6 max-w-2xl mx-auto w-full">
+            <div class="bg-neutral-950 border border-neutral-900 rounded-3xl p-6 mb-6">
+                <div class="flex flex-col sm:flex-row items-center gap-5">
+                    <div id="profile-avatar" class="w-24 h-24 rounded-full bg-blue-600 flex items-center justify-center text-3xl font-extrabold border-4 border-neutral-900 overflow-hidden">U</div>
+                    <div class="text-center sm:text-left flex-1">
+                        <div class="flex items-center justify-center sm:justify-start gap-2">
+                            <h2 id="profile-name" class="text-2xl font-bold">Nama Pengguna</h2>
+                            <svg id="profile-verified" class="hidden w-6 h-6"><use href="#verified-badge"></use></svg>
+                        </div>
+                        <p id="profile-username" class="text-sm text-neutral-400 font-medium">@username</p>
+                        <p id="profile-bio" class="text-sm text-neutral-300 mt-2"></p>
+                        <a id="profile-link" href="#" target="_blank" class="hidden text-xs text-blue-400 hover:underline mt-1 inline-block"></a>
+                        <p id="profile-role" class="text-xs text-neutral-500 mt-1 uppercase tracking-wider font-semibold">Ahli UNDERPLUS</p>
+                        
+                        <!-- Stats -->
+                        <div class="flex items-center justify-center sm:justify-start gap-6 mt-4 pt-4 border-t border-neutral-900">
+                            <div>
+                                <span id="profile-posts-count" class="font-bold text-lg block">0</span>
+                                <span class="text-xs text-neutral-500">Reels</span>
+                            </div>
+                            <div>
+                                <span id="profile-followers-count" class="font-bold text-lg block">0</span>
+                                <span class="text-xs text-neutral-500">Followers</span>
+                            </div>
+                            <div>
+                                <span id="profile-following-count" class="font-bold text-lg block">0</span>
+                                <span class="text-xs text-neutral-500">Following</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <button onclick="openEditProfileModal()" class="flex-1 py-2.5 px-4 bg-white text-black hover:bg-neutral-200 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-2">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i> Edit Profil
+                    </button>
+                    <button onclick="switchAccount()" class="py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-2xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Tukar Akaun
+                    </button>
+                    <button id="profile-admin-shortcut" onclick="switchTab('admin')" class="hidden py-2.5 px-4 bg-blue-600/20 text-blue-400 border border-blue-600/40 hover:bg-blue-600/30 rounded-2xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <i data-lucide="shield" class="w-4 h-4"></i> Panel Admin
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-6 mb-4 border-b border-neutral-900 pb-2">
+                <button id="profile-subtab-reels" onclick="switchProfileSubtab('reels')" class="font-bold text-sm text-white flex items-center gap-2 border-b-2 border-white pb-2 -mb-2.5">
+                    <i data-lucide="grid" class="w-4 h-4"></i> Reel Saya
+                </button>
+                <button id="profile-subtab-saved" onclick="switchProfileSubtab('saved')" class="font-bold text-sm text-neutral-500 hover:text-white flex items-center gap-2 pb-2 -mb-2.5 transition">
+                    <i data-lucide="bookmark" class="w-4 h-4"></i> Disimpan
+                </button>
+            </div>
+            <div id="profile-reels-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        </main>
+
+        <!-- Tab: Admin Panel -->
+        <main id="tab-admin" class="hidden flex-1 px-4 py-6 max-w-4xl mx-auto w-full">
+            <div class="bg-neutral-950 border border-neutral-900 rounded-3xl p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <svg class="w-6 h-6"><use href="#verified-badge"></use></svg>
+                        <h2 class="text-xl font-extrabold">Panel Kawalan Admin</h2>
+                    </div>
+                    <p class="text-neutral-400 text-sm">Urus pengguna, beri Verified Badge (Blue Tick), dan sekat (Ban) akaun.</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs font-semibold">
+                    <span class="bg-neutral-900 border border-neutral-800 px-3 py-1.5 rounded-xl">Jumlah Akaun: <span id="admin-total-users" class="text-white">0</span></span>
+                </div>
+            </div>
+
+            <div class="bg-neutral-950 border border-neutral-900 rounded-3xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-neutral-900/80 text-neutral-400 text-xs uppercase">
+                            <tr>
+                                <th class="px-5 py-4">Pengguna</th>
+                                <th class="px-5 py-4">Status</th>
+                                <th class="px-5 py-4">Followers</th>
+                                <th class="px-5 py-4 text-right">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-list" class="divide-y divide-neutral-900"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur-xl border-t border-neutral-900 px-3 pt-2 pb-4 flex items-center justify-around z-40">
+        <button onclick="switchTab('feed')" class="p-2 text-white flex flex-col items-center gap-1 active:scale-95 transition">
+            <i data-lucide="clapperboard" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">Reels</span>
+        </button>
+        <button onclick="switchTab('dm')" class="p-2 text-neutral-300 flex flex-col items-center gap-1 active:scale-95 transition">
+            <i data-lucide="message-square" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">DM</span>
+        </button>
+        <button onclick="openUploadModal('reel')" class="p-3 bg-white text-black rounded-2xl -mt-5 shadow-lg shadow-white/15 active:scale-95 transition">
+            <i data-lucide="plus" class="w-6 h-6"></i>
+        </button>
+        <button onclick="openLiveModal()" class="p-2 text-rose-500 flex flex-col items-center gap-1 active:scale-95 transition">
+            <i data-lucide="radio" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">Live</span>
+        </button>
+        <button id="mobile-admin-btn" onclick="switchTab('admin')" class="hidden p-2 text-blue-400 flex flex-col items-center gap-1 active:scale-95 transition">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">Admin</span>
+        </button>
+        <button onclick="switchTab('profile')" class="p-2 text-neutral-300 flex flex-col items-center gap-1 active:scale-95 transition">
+            <i data-lucide="user" class="w-6 h-6"></i>
+            <span class="text-[10px] font-medium">Profil</span>
+        </button>
+    </nav>
+
+    <!-- Upload Modal (Reel / Story) -->
+    <div id="upload-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+        <div class="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 max-w-md w-full">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="upload-modal-title" class="text-xl font-bold">Muat Naik Reel</h3>
+                <button onclick="closeModal('upload-modal')" class="p-2 hover:bg-neutral-900 rounded-full">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form id="upload-form" class="space-y-4">
+                <input type="hidden" id="upload-type" value="reel">
+                
+                <div class="grid grid-cols-2 gap-2 bg-neutral-900 p-1 rounded-xl">
+                    <button type="button" onclick="setUploadType('reel')" id="btn-type-reel" class="py-2 rounded-lg text-sm font-semibold bg-neutral-800 text-white">Reel / Video</button>
+                    <button type="button" onclick="setUploadType('story')" id="btn-type-story" class="py-2 rounded-lg text-sm font-semibold text-neutral-400">Story 24j</button>
+                </div>
+
+                <div class="border-2 border-dashed border-neutral-800 rounded-2xl p-6 text-center hover:border-blue-500 transition cursor-pointer" onclick="document.getElementById('media-file').click()">
+                    <input type="file" id="media-file" accept="video/*,image/*" class="hidden" onchange="previewMediaFile(this)">
+                    <div id="upload-placeholder">
+                        <i data-lucide="upload-cloud" class="w-10 h-10 text-neutral-500 mx-auto mb-2"></i>
+                        <p class="text-sm font-medium">Pilih Video atau Gambar</p>
+                        <p class="text-xs text-neutral-500 mt-1">MP4, WebM, JPG, PNG</p>
+                    </div>
+                    <div id="upload-preview" class="hidden">
+                        <p id="upload-filename" class="text-sm text-blue-400 font-semibold truncate"></p>
+                        <p class="text-xs text-neutral-500 mt-1">Fail dipilih. Klik untuk tukar.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1.5">Kapsyen</label>
+                    <textarea id="upload-caption" rows="2" placeholder="Tulis kapsyen menarik..." 
+                              class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-sm text-white focus:outline-none focus:border-blue-500"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-white text-black font-bold rounded-2xl hover:bg-neutral-200 transition">
+                    Kongsi Sekarang
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Go Live Modal (Camera Stream) -->
+    <div id="live-modal" class="hidden fixed inset-0 bg-black z-[75] flex flex-col">
+        <div class="absolute top-4 left-4 right-4 z-10 flex items-center justify-between">
+            <div class="flex items-center gap-2 bg-rose-600 px-3 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase animate-pulse">
+                <span class="w-2 h-2 bg-white rounded-full"></span> LIVE
+            </div>
+            <div class="flex items-center gap-2 bg-black/50 backdrop-blur px-3 py-1.5 rounded-full text-xs font-semibold">
+                <i data-lucide="eye" class="w-4 h-4"></i> <span id="live-viewers">1</span> menonton
+            </div>
+            <button onclick="stopLiveStream()" class="px-4 py-1.5 bg-white text-black rounded-full text-xs font-bold hover:bg-neutral-200 transition">
+                Tamatkan Live
+            </button>
+        </div>
+
+        <video id="live-video-preview" autoplay playsinline muted class="w-full h-full object-cover bg-neutral-950"></video>
+
+        <div class="absolute bottom-6 left-4 right-4 max-w-md flex flex-col gap-3">
+            <div id="live-chat" class="space-y-2 max-h-40 overflow-y-auto no-scrollbar text-sm">
+                <div class="bg-black/40 backdrop-blur rounded-xl px-3 py-2 inline-block">
+                    <span class="font-bold text-blue-400">Sistem:</span> Siaran langsung telah bermula!
+                </div>
+            </div>
+            <form id="live-comment-form" class="flex gap-2">
+                <input type="text" id="live-comment-input" placeholder="Tulis komen live..." 
+                       class="flex-1 bg-black/60 backdrop-blur border border-white/20 rounded-full px-4 py-2.5 text-sm text-white focus:outline-none">
+                <button type="submit" class="p-2.5 bg-blue-600 rounded-full hover:bg-blue-500 transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Comments Modal -->
+    <div id="comments-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-neutral-950 border border-neutral-800 rounded-t-3xl sm:rounded-3xl p-5 max-w-md w-full max-h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-neutral-900">
+                <h3 class="font-bold text-lg">Komen</h3>
+                <button onclick="closeModal('comments-modal')" class="p-1.5 hover:bg-neutral-900 rounded-full">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="comments-list" class="flex-1 overflow-y-auto py-4 space-y-4"></div>
+            <form id="comment-form" class="pt-3 border-t border-neutral-900 flex gap-2">
+                <input type="hidden" id="active-comment-post-id">
+                <input type="text" id="comment-input" required placeholder="Tambah komen..." 
+                       class="flex-1 bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+                <button type="submit" class="px-4 py-2.5 bg-white text-black font-bold rounded-xl text-sm hover:bg-neutral-200 transition">
+                    Hantar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Story Viewer Modal -->
+    <div id="story-viewer" class="hidden fixed inset-0 bg-black z-[85] flex flex-col items-center justify-center p-4">
+        <div class="max-w-md w-full h-[85vh] bg-neutral-950 rounded-3xl overflow-hidden relative border border-neutral-800 flex flex-col">
+            <div class="absolute top-4 left-4 right-4 z-10 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div id="story-view-avatar" class="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center font-bold text-sm">U</div>
+                    <div>
+                        <div class="flex items-center gap-1">
+                            <span id="story-view-name" class="font-bold text-sm">User</span>
+                            <svg id="story-view-verified" class="hidden w-4 h-4"><use href="#verified-badge"></use></svg>
+                        </div>
+                        <span class="text-[11px] text-neutral-300">Story</span>
+                    </div>
+                </div>
+                <button onclick="closeModal('story-viewer')" class="p-2 bg-black/40 rounded-full hover:bg-black/60">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="story-view-content" class="flex-1 flex items-center justify-center bg-black"></div>
+            <div class="p-4 bg-gradient-to-t from-black to-transparent absolute bottom-0 left-0 right-0">
+                <p id="story-view-caption" class="text-sm text-white text-center"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- View User Profile Modal -->
+    <div id="view-profile-modal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-md z-[82] flex items-center justify-center p-4">
+        <div class="bg-neutral-950 border border-neutral-800 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-neutral-900">
+                <h3 class="font-bold text-lg">Profil Pengguna</h3>
+                <button onclick="closeModal('view-profile-modal')" class="p-2 hover:bg-neutral-900 rounded-full transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="view-profile-content" class="flex-1 overflow-y-auto p-6"></div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="edit-profile-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-[80] flex items-center justify-center p-4">
+        <div class="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 max-w-md w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-xl font-bold">Edit Profil</h3>
+                <button onclick="closeModal('edit-profile-modal')" class="p-2 hover:bg-neutral-900 rounded-full">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="edit-profile-form" class="space-y-4">
+                <div class="flex flex-col items-center gap-3">
+                    <div id="edit-avatar-preview" class="w-24 h-24 rounded-full bg-neutral-800 border-2 border-neutral-700 flex items-center justify-center text-3xl font-bold overflow-hidden">U</div>
+                    <label class="cursor-pointer px-4 py-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 rounded-xl text-xs font-semibold transition flex items-center gap-2">
+                        <i data-lucide="camera" class="w-4 h-4"></i> Tukar Gambar Profil
+                        <input type="file" id="edit-avatar-input" accept="image/*" class="hidden" onchange="previewProfilePicture(this)">
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1 ml-1">Display Name</label>
+                    <input type="text" id="edit-name" required maxlength="25" 
+                           class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white transition">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1 ml-1">
+                        <label class="block text-xs font-medium text-neutral-400">Username (Unik)</label>
+                        <span id="edit-username-cooldown" class="text-[11px] font-semibold text-amber-400"></span>
+                    </div>
+                    <input type="text" id="edit-username" required maxlength="20" 
+                           class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white disabled:opacity-50 disabled:cursor-not-allowed transition">
+                    <p class="text-[11px] text-neutral-500 mt-1 ml-1">Selepas ditukar, anda perlu menunggu 30 hari untuk menukar username semula.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1 ml-1">Bio Profil</label>
+                    <textarea id="edit-bio" rows="2" maxlength="120" placeholder="Ceritakan sedikit tentang diri anda..." 
+                              class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white transition"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-neutral-400 mb-1 ml-1">Pautan (Link)</label>
+                    <input type="url" id="edit-link" placeholder="https://contoh.com" 
+                           class="w-full px-4 py-3 bg-neutral-900 border border-neutral-800 rounded-2xl text-white text-sm focus:outline-none focus:border-white transition">
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-white text-black font-bold rounded-2xl hover:bg-neutral-200 transition active:scale-[0.98]">
+                    Simpan Perubahan
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Application Logic (Firebase + Fast Local Fallback) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'underplus-default';
+        let db = null;
+        let auth = null;
+        let useFirebase = false;
+
+        // App State
+        let currentUser = { uid: 'local-user' };
+        let currentAccountId = null;
+        let currentUserData = null;
+        let allUsers = {};
+        let allPosts = [];
+        let allMessages = [];
+        let allNotifications = [];
+        let activeDmUserId = null;
+        let currentProfileSubtab = 'reels';
+        let liveStreamObj = null;
+
+        // Local Storage Fallback Helper
+        const LS_KEY = `underplus_db_${appId}`;
+        function readLocalDB() {
+            try {
+                const raw = localStorage.getItem(LS_KEY);
+                return raw ? JSON.parse(raw) : { users: {}, posts: [], messages: [], notifications: [] };
+            } catch {
+                return { users: {}, posts: [], messages: [], notifications: [] };
+            }
+        }
+        function writeLocalDB(data) {
+            try {
+                localStorage.setItem(LS_KEY, JSON.stringify(data));
+            } catch (e) { console.error(e); }
+        }
+        function syncFromLocalDB() {
+            const store = readLocalDB();
+            allUsers = store.users || {};
+            allPosts = (store.posts || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            allMessages = (store.messages || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            allNotifications = (store.notifications || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+            if (currentAccountId && allUsers[currentAccountId]) {
+                currentUserData = { id: currentAccountId, ...allUsers[currentAccountId] };
+                if (currentUserData.isBanned) {
+                    document.getElementById('banned-screen').classList.remove('hidden');
+                    document.getElementById('main-app').classList.add('hidden');
+                } else {
+                    document.getElementById('banned-screen').classList.add('hidden');
+                }
+                updateHeaderAndProfileUI();
+            }
+
+            renderAdminPanel();
+            renderStories();
+            renderFeed();
+            renderProfileReels();
+            renderDmUsers();
+            renderDmMessages();
+            renderNotifications();
+        }
+
+        // Collections Paths
+        const usersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'underplus_users');
+        const postsCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'underplus_posts');
+        const messagesCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'underplus_messages');
+        const notifsCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'underplus_notifications');
+
+        // Helper: Render User Avatar
+        const getAvatarHtml = (user, sizeClass = 'w-10 h-10', textClass = 'text-sm', extraClass = '') => {
+            const name = (user && user.name) ? user.name : 'Pengguna';
+            const initial = name.charAt(0).toUpperCase();
+            if (user && user.avatarUrl) {
+                return `<div class="${sizeClass} rounded-full overflow-hidden shrink-0 ${extraClass}"><img src="${user.avatarUrl}" alt="${name}" class="w-full h-full object-cover"></div>`;
+            }
+            return `<div class="${sizeClass} rounded-full ${user && user.avatarColor ? user.avatarColor : 'bg-neutral-700'} flex items-center justify-center font-bold ${textClass} shrink-0 ${extraClass}">${initial}</div>`;
+        };
+
+        // Toast Notification
+        window.showToast = (message, type = 'info') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-neutral-900 border-neutral-700 text-white',
+                success: 'bg-emerald-950/90 border-emerald-700 text-emerald-200',
+                error: 'bg-red-950/90 border-red-700 text-red-200'
+            };
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-2xl text-sm font-medium shadow-xl pointer-events-auto transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+
+        // Utility: Close Modal
+        window.closeModal = (id) => {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        // Utility: Random Avatar Color
+        const getRandomColor = () => {
+            const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-violet-600', 'bg-rose-600', 'bg-emerald-600', 'bg-amber-600'];
+            return colors[Math.floor(Math.random() * colors.length)];
+        };
+
+        function finishLoadingToAuth() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+            if (!currentAccountId) {
+                document.getElementById('auth-modal').classList.remove('hidden');
+            }
+        }
+
+        // Initialize App with fast timeout safeguard
+        async function initApp() {
+            lucide.createIcons();
+
+            // Safety timeout so loading screen never hangs even on slow/blocked network
+            const safetyTimer = setTimeout(() => {
+                syncFromLocalDB();
+                finishLoadingToAuth();
+            }, 2500);
+
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                    useFirebase = true;
+                    listenToFirestore();
+                } else {
+                    syncFromLocalDB();
+                }
+            } catch (err) {
+                console.warn("Firebase fallback to local storage:", err);
+                useFirebase = false;
+                syncFromLocalDB();
+            } finally {
+                clearTimeout(safetyTimer);
+                finishLoadingToAuth();
+            }
+        }
+
+        // Switch between Register and Login tabs
+        window.switchAuthTab = (tab) => {
+            const regTab = document.getElementById('auth-tab-register');
+            const logTab = document.getElementById('auth-tab-login');
+            const regForm = document.getElementById('register-form');
+            const logForm = document.getElementById('login-form');
+
+            if (tab === 'register') {
+                regTab.className = 'py-2 rounded-xl text-sm font-bold bg-white text-black transition';
+                logTab.className = 'py-2 rounded-xl text-sm font-bold text-neutral-400 hover:text-white transition';
+                regForm.classList.remove('hidden');
+                logForm.classList.add('hidden');
+            } else {
+                logTab.className = 'py-2 rounded-xl text-sm font-bold bg-white text-black transition';
+                regTab.className = 'py-2 rounded-xl text-sm font-bold text-neutral-400 hover:text-white transition';
+                logForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+            }
+        };
+
+        // Firestore Realtime Listeners
+        function listenToFirestore() {
+            onSnapshot(usersCol(), (snapshot) => {
+                allUsers = {};
+                snapshot.forEach(docSnap => {
+                    allUsers[docSnap.id] = { id: docSnap.id, ...docSnap.data() };
+                });
+
+                if (currentAccountId && allUsers[currentAccountId]) {
+                    currentUserData = allUsers[currentAccountId];
+                    if (currentUserData.isBanned) {
+                        document.getElementById('banned-screen').classList.remove('hidden');
+                        document.getElementById('main-app').classList.add('hidden');
+                        return;
+                    } else {
+                        document.getElementById('banned-screen').classList.add('hidden');
+                    }
+                    updateHeaderAndProfileUI();
+                }
+
+                renderAdminPanel();
+                renderStories();
+                renderFeed();
+                renderProfileReels();
+                renderDmUsers();
+            }, (err) => {
+                console.error("Users snapshot error:", err);
+                useFirebase = false;
+                syncFromLocalDB();
+            });
+
+            onSnapshot(postsCol(), (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => list.push({ id: docSnap.id, ...docSnap.data() }));
+                list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                allPosts = list;
+                renderStories();
+                renderFeed();
+                renderProfileReels();
+            }, (err) => console.error("Posts snapshot error:", err));
+
+            onSnapshot(messagesCol(), (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => list.push({ id: docSnap.id, ...docSnap.data() }));
+                list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                allMessages = list;
+                renderDmMessages();
+            }, (err) => console.error("Messages snapshot error:", err));
+
+            onSnapshot(notifsCol(), (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => list.push({ id: docSnap.id, ...docSnap.data() }));
+                list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                allNotifications = list;
+                renderNotifications();
+            }, (err) => console.error("Notifications snapshot error:", err));
+        }
+
+        // Register New User
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawUsername = document.getElementById('reg-username').value.trim();
+            const usernameKey = rawUsername.toLowerCase().replace(/[^a-z0-9_]/g, '');
+            const displayName = document.getElementById('reg-name').value.trim();
+            const password = document.getElementById('reg-password').value;
+
+            if (!usernameKey || !displayName || !password) {
+                showToast("Sila lengkapkan semua maklumat dengan sah.", "error");
+                return;
+            }
+            if (usernameKey === 'underplusofficial') {
+                showToast("Username ini dikhaskan untuk Admin Rasmi.", "error");
+                return;
+            }
+
+            const userData = {
+                username: usernameKey,
+                name: displayName,
+                password: password,
+                avatarColor: getRandomColor(),
+                isAdmin: false,
+                isVerified: false,
+                isBanned: false,
+                followers: [],
+                following: [],
+                savedPosts: [],
+                createdAt: Date.now()
+            };
+
+            try {
+                if (useFirebase && db) {
+                    const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', usernameKey);
+                    const existing = await getDoc(userRef);
+                    if (existing.exists()) {
+                        showToast(`Username @${usernameKey} sudah digunakan!`, "error");
+                        return;
+                    }
+                    await setDoc(userRef, userData);
+                } else {
+                    const store = readLocalDB();
+                    if (store.users[usernameKey]) {
+                        showToast(`Username @${usernameKey} sudah digunakan!`, "error");
+                        return;
+                    }
+                    store.users[usernameKey] = userData;
+                    writeLocalDB(store);
+                    syncFromLocalDB();
+                }
+
+                currentAccountId = usernameKey;
+                currentUserData = { id: usernameKey, ...userData };
+                document.getElementById('register-form').reset();
+                document.getElementById('auth-modal').classList.add('hidden');
+                enterApp();
+                showToast(`Akaun @${usernameKey} berjaya didaftarkan!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal mendaftar akaun.", "error");
+            }
+        });
+
+        // Login Existing User
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawUsername = document.getElementById('login-username').value.trim();
+            const usernameKey = rawUsername.toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            try {
+                let data = null;
+                if (useFirebase && db) {
+                    const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', usernameKey);
+                    const snap = await getDoc(userRef);
+                    if (snap.exists()) data = snap.data();
+                } else {
+                    const store = readLocalDB();
+                    data = store.users[usernameKey] || null;
+                }
+
+                if (!data) {
+                    showToast("Username tidak dijumpai.", "error");
+                    return;
+                }
+                if (data.password !== password) {
+                    showToast("Kata laluan salah!", "error");
+                    return;
+                }
+
+                currentAccountId = usernameKey;
+                currentUserData = { id: usernameKey, ...data };
+                document.getElementById('login-form').reset();
+                document.getElementById('auth-modal').classList.add('hidden');
+                enterApp();
+                showToast(`Selamat kembali, ${data.name}!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal log masuk.", "error");
+            }
+        });
+
+        // Open Admin Login Modal
+        window.openAdminLoginModal = () => {
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+        };
+
+        // Handle Admin Login Form
+        document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userInput = document.getElementById('admin-username').value.trim();
+            const passInput = document.getElementById('admin-password').value;
+
+            if (userInput === 'UNDERPLUSOFFICIAL' && passInput === 'GGKAIJU#$_STAR4') {
+                const adminKey = 'underplusofficial';
+                const adminData = {
+                    username: adminKey,
+                    name: "UNDERPLUSOFFICIAL",
+                    password: passInput,
+                    avatarColor: "bg-blue-600",
+                    isAdmin: true,
+                    isVerified: true,
+                    isBanned: false,
+                    followers: [],
+                    following: [],
+                    savedPosts: [],
+                    createdAt: Date.now()
+                };
+
+                try {
+                    if (useFirebase && db) {
+                        const adminRef = doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', adminKey);
+                        const snap = await getDoc(adminRef);
+                        if (!snap.exists()) await setDoc(adminRef, adminData);
+                    } else {
+                        const store = readLocalDB();
+                        if (!store.users[adminKey]) {
+                            store.users[adminKey] = adminData;
+                            writeLocalDB(store);
+                            syncFromLocalDB();
+                        }
+                    }
+
+                    currentAccountId = adminKey;
+                    currentUserData = { id: adminKey, ...adminData };
+                    document.getElementById('admin-login-form').reset();
+                    closeModal('admin-login-modal');
+                    document.getElementById('auth-modal').classList.add('hidden');
+                    enterApp();
+                    showToast("Selamat datang, Admin Rasmi UNDERPLUS!", "success");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Gagal masuk sebagai admin.", "error");
+                }
+            } else {
+                showToast("Username atau kata laluan Admin salah!", "error");
+            }
+        });
+
+        window.switchAccount = () => {
+            currentAccountId = null;
+            currentUserData = null;
+            document.getElementById('banned-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('auth-modal').classList.remove('hidden');
+            renderProfileReels();
+        };
+
+        function enterApp() {
+            document.getElementById('main-app').classList.remove('hidden');
+            updateHeaderAndProfileUI();
+            renderProfileReels();
+            switchTab('feed');
+        }
+
+        // Update UI Elements for Current User
+        function updateHeaderAndProfileUI() {
+            if (!currentUserData) return;
+            const initial = currentUserData.name.charAt(0).toUpperCase();
+
+            const hAvatar = document.getElementById('header-avatar');
+            if (currentUserData.avatarUrl) {
+                hAvatar.innerHTML = `<img src="${currentUserData.avatarUrl}" class="w-full h-full object-cover rounded-full">`;
+                hAvatar.className = `w-8 h-8 rounded-full overflow-hidden shrink-0`;
+            } else {
+                hAvatar.innerHTML = '';
+                hAvatar.textContent = initial;
+                hAvatar.className = `w-8 h-8 rounded-full ${currentUserData.avatarColor || 'bg-blue-600'} flex items-center justify-center font-bold text-xs shrink-0`;
+            }
+            document.getElementById('header-name').textContent = currentUserData.name;
+            document.getElementById('header-verified').classList.toggle('hidden', !currentUserData.isVerified);
+
+            const isAdmin = !!currentUserData.isAdmin;
+            document.getElementById('desktop-admin-btn').classList.toggle('hidden', !isAdmin);
+            document.getElementById('mobile-admin-btn').classList.toggle('hidden', !isAdmin);
+            document.getElementById('profile-admin-shortcut').classList.toggle('hidden', !isAdmin);
+
+            const pAvatar = document.getElementById('profile-avatar');
+            if (currentUserData.avatarUrl) {
+                pAvatar.innerHTML = `<img src="${currentUserData.avatarUrl}" class="w-full h-full object-cover">`;
+                pAvatar.className = `w-24 h-24 rounded-full overflow-hidden border-4 border-neutral-900 shrink-0`;
+            } else {
+                pAvatar.innerHTML = '';
+                pAvatar.textContent = initial;
+                pAvatar.className = `w-24 h-24 rounded-full ${currentUserData.avatarColor || 'bg-blue-600'} flex items-center justify-center text-3xl font-extrabold border-4 border-neutral-900 shrink-0`;
+            }
+            document.getElementById('profile-name').textContent = currentUserData.name;
+            document.getElementById('profile-username').textContent = `@${currentUserData.username || currentAccountId}`;
+            document.getElementById('profile-bio').textContent = currentUserData.bio || '';
+            const pLink = document.getElementById('profile-link');
+            if (currentUserData.link) {
+                pLink.href = currentUserData.link;
+                pLink.textContent = currentUserData.link;
+                pLink.classList.remove('hidden');
+            } else {
+                pLink.classList.add('hidden');
+            }
+            document.getElementById('profile-verified').classList.toggle('hidden', !currentUserData.isVerified);
+            document.getElementById('profile-role').textContent = isAdmin ? 'PENTADBIR (ADMIN)' : 'AHLI UNDERPLUS';
+            document.getElementById('profile-followers-count').textContent = (currentUserData.followers || []).length;
+            document.getElementById('profile-following-count').textContent = (currentUserData.following || []).length;
+        }
+
+        // Edit Profile Logic
+        let pendingAvatarDataUrl = null;
+
+        window.openEditProfileModal = () => {
+            if (!currentUserData) return;
+            pendingAvatarDataUrl = null;
+            document.getElementById('edit-name').value = currentUserData.name || '';
+            document.getElementById('edit-bio').value = currentUserData.bio || '';
+            document.getElementById('edit-link').value = currentUserData.link || '';
+            const usernameInput = document.getElementById('edit-username');
+            const cooldownLabel = document.getElementById('edit-username-cooldown');
+            usernameInput.value = currentUserData.username || currentAccountId;
+
+            const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+            const lastChanged = currentUserData.lastUsernameChange || 0;
+            const elapsed = Date.now() - lastChanged;
+
+            if (lastChanged > 0 && elapsed < THIRTY_DAYS) {
+                const daysLeft = Math.ceil((THIRTY_DAYS - elapsed) / (24 * 60 * 60 * 1000));
+                usernameInput.disabled = true;
+                cooldownLabel.textContent = `Tunggu ${daysLeft} hari lagi`;
+            } else {
+                usernameInput.disabled = false;
+                cooldownLabel.textContent = '';
+            }
+
+            const preview = document.getElementById('edit-avatar-preview');
+            if (currentUserData.avatarUrl) {
+                preview.innerHTML = `<img src="${currentUserData.avatarUrl}" class="w-full h-full object-cover">`;
+            } else {
+                preview.innerHTML = currentUserData.name.charAt(0).toUpperCase();
+                preview.className = `w-24 h-24 rounded-full ${currentUserData.avatarColor || 'bg-blue-600'} border-2 border-neutral-700 flex items-center justify-center text-3xl font-bold overflow-hidden`;
+            }
+
+            document.getElementById('edit-profile-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.previewProfilePicture = (input) => {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const size = 200;
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    const minDim = Math.min(img.width, img.height);
+                    const sx = (img.width - minDim) / 2;
+                    const sy = (img.height - minDim) / 2;
+                    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+                    pendingAvatarDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    document.getElementById('edit-avatar-preview').innerHTML = `<img src="${pendingAvatarDataUrl}" class="w-full h-full object-cover">`;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        document.getElementById('edit-profile-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentAccountId || !currentUserData) return;
+
+            const newName = document.getElementById('edit-name').value.trim();
+            const newBio = document.getElementById('edit-bio').value.trim();
+            const newLink = document.getElementById('edit-link').value.trim();
+            const usernameInput = document.getElementById('edit-username');
+            const newUsername = usernameInput.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+
+            if (!newName || !newUsername) {
+                showToast("Display Name dan Username tidak boleh kosong.", "error");
+                return;
+            }
+
+            const updates = { name: newName, bio: newBio, link: newLink };
+            if (pendingAvatarDataUrl) updates.avatarUrl = pendingAvatarDataUrl;
+
+            const isUsernameChanged = !usernameInput.disabled && newUsername !== (currentUserData.username || currentAccountId);
+
+            try {
+                if (isUsernameChanged) {
+                    if (newUsername === 'underplusofficial' && !currentUserData.isAdmin) {
+                        showToast("Username ini dikhaskan untuk Admin Rasmi.", "error");
+                        return;
+                    }
+                    const existingUser = Object.values(allUsers).find(u => (u.username || u.id) === newUsername && u.id !== currentAccountId);
+                    if (existingUser) {
+                        showToast(`Username @${newUsername} sudah digunakan!`, "error");
+                        return;
+                    }
+                    updates.username = newUsername;
+                    updates.lastUsernameChange = Date.now();
+                }
+
+                if (useFirebase && db) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', currentAccountId), updates);
+                } else {
+                    const store = readLocalDB();
+                    store.users[currentAccountId] = { ...(store.users[currentAccountId] || {}), ...updates };
+                    writeLocalDB(store);
+                    syncFromLocalDB();
+                }
+
+                currentUserData = { ...currentUserData, ...updates };
+                updateHeaderAndProfileUI();
+                closeModal('edit-profile-modal');
+                showToast(isUsernameChanged ? "Profil & username berjaya dikemas kini! (Tukar semula selepas 30 hari)" : "Profil berjaya dikemas kini!", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal mengemas kini profil.", "error");
+            }
+        });
+
+        // Switch Tabs
+        window.switchTab = (tab) => {
+            ['feed', 'profile', 'admin', 'dm', 'notifications'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tab) btn.classList.add('bg-neutral-800', 'text-white');
+                else btn.classList.remove('bg-neutral-800', 'text-white');
+            });
+
+            if (tab === 'feed') document.getElementById('stories-section').classList.remove('hidden');
+            else document.getElementById('stories-section').classList.add('hidden');
+
+            if (tab === 'profile') renderProfileReels();
+            if (tab === 'dm') { renderDmUsers(); renderDmMessages(); }
+            if (tab === 'notifications') renderNotifications();
+
+            lucide.createIcons();
+        };
+
+        // Upload Modal Logic
+        window.openUploadModal = (type = 'reel') => {
+            setUploadType(type);
+            document.getElementById('upload-modal').classList.remove('hidden');
+        };
+
+        window.setUploadType = (type) => {
+            document.getElementById('upload-type').value = type;
+            document.getElementById('upload-modal-title').textContent = type === 'reel' ? 'Muat Naik Reel / Video' : 'Muat Naik Story 24 Jam';
+            const btnReel = document.getElementById('btn-type-reel');
+            const btnStory = document.getElementById('btn-type-story');
+            if (type === 'reel') {
+                btnReel.className = 'py-2 rounded-lg text-sm font-semibold bg-neutral-800 text-white';
+                btnStory.className = 'py-2 rounded-lg text-sm font-semibold text-neutral-400';
+            } else {
+                btnStory.className = 'py-2 rounded-lg text-sm font-semibold bg-neutral-800 text-white';
+                btnReel.className = 'py-2 rounded-lg text-sm font-semibold text-neutral-400';
+            }
+        };
+
+        let selectedMediaFile = null;
+        window.previewMediaFile = (input) => {
+            if (input.files && input.files[0]) {
+                selectedMediaFile = input.files[0];
+                document.getElementById('upload-placeholder').classList.add('hidden');
+                document.getElementById('upload-preview').classList.remove('hidden');
+                document.getElementById('upload-filename').textContent = selectedMediaFile.name;
+            }
+        };
+
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentAccountId || !currentUserData) return;
+
+            const type = document.getElementById('upload-type').value;
+            const caption = document.getElementById('upload-caption').value.trim();
+
+            let mediaUrl = "";
+            let mediaType = "text";
+            if (selectedMediaFile) {
+                mediaUrl = URL.createObjectURL(selectedMediaFile);
+                mediaType = selectedMediaFile.type.startsWith('image') ? 'image' : 'video';
+            }
+
+            const newPost = {
+                authorId: currentAccountId,
+                type: type,
+                caption: caption || (type === 'story' ? 'Story baru!' : 'Reel baru di UNDERPLUS'),
+                mediaUrl: mediaUrl,
+                mediaType: mediaType,
+                likes: [],
+                comments: [],
+                shares: 0,
+                createdAt: Date.now()
+            };
+
+            try {
+                if (useFirebase && db) {
+                    await addDoc(postsCol(), newPost);
+                } else {
+                    const store = readLocalDB();
+                    store.posts = store.posts || [];
+                    store.posts.push({ id: 'post_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), ...newPost });
+                    writeLocalDB(store);
+                    syncFromLocalDB();
+                }
+
+                document.getElementById('upload-form').reset();
+                selectedMediaFile = null;
+                document.getElementById('upload-placeholder').classList.remove('hidden');
+                document.getElementById('upload-preview').classList.add('hidden');
+                closeModal('upload-modal');
+                showToast(`${type === 'reel' ? 'Reel' : 'Story'} berjaya dimuat naik!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal memuat naik kandungan.", "error");
+            }
+        });
+
+        // Render Stories
+        function renderStories() {
+            const container = document.getElementById('stories-container');
+            const stories = allPosts.filter(p => p.type === 'story');
+
+            let html = `
+                <button onclick="openUploadModal('story')" class="flex flex-col items-center gap-1.5 group shrink-0">
+                    <div class="w-16 h-16 rounded-full bg-neutral-900 border-2 border-dashed border-neutral-700 group-hover:border-white flex items-center justify-center transition">
+                        <i data-lucide="plus" class="w-6 h-6 text-neutral-400 group-hover:text-white"></i>
+                    </div>
+                    <span class="text-xs text-neutral-400 font-medium">Story Baru</span>
+                </button>
+            `;
+
+            stories.forEach(story => {
+                const author = allUsers[story.authorId] || { name: 'Pengguna', avatarColor: 'bg-neutral-700', isVerified: false };
+                html += `
+                    <button onclick="openStoryViewer('${story.id}')" class="flex flex-col items-center gap-1.5 shrink-0">
+                        <div class="story-ring rounded-full">
+                            ${getAvatarHtml(author, 'w-14 h-14', 'text-lg', 'border-2 border-black')}
+                        </div>
+                        <span class="text-xs text-neutral-300 font-medium max-w-[68px] truncate">${author.name}</span>
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        window.openStoryViewer = (storyId) => {
+            const story = allPosts.find(p => p.id === storyId);
+            if (!story) return;
+            const author = allUsers[story.authorId] || { name: 'Pengguna', avatarColor: 'bg-neutral-700', isVerified: false };
+
+            const svAvatar = document.getElementById('story-view-avatar');
+            if (author.avatarUrl) {
+                svAvatar.innerHTML = `<img src="${author.avatarUrl}" class="w-full h-full object-cover rounded-full">`;
+                svAvatar.className = `w-9 h-9 rounded-full overflow-hidden shrink-0 cursor-pointer`;
+            } else {
+                svAvatar.innerHTML = '';
+                svAvatar.textContent = author.name.charAt(0).toUpperCase();
+                svAvatar.className = `w-9 h-9 rounded-full ${author.avatarColor || 'bg-neutral-700'} flex items-center justify-center font-bold text-sm shrink-0 cursor-pointer`;
+            }
+            svAvatar.onclick = () => { closeModal('story-viewer'); openViewProfile(story.authorId); };
+            const svName = document.getElementById('story-view-name');
+            svName.textContent = author.name;
+            svName.className = 'font-bold text-sm cursor-pointer hover:underline';
+            svName.onclick = () => { closeModal('story-viewer'); openViewProfile(story.authorId); };
+            document.getElementById('story-view-verified').classList.toggle('hidden', !author.isVerified);
+            document.getElementById('story-view-caption').textContent = story.caption || '';
+
+            const content = document.getElementById('story-view-content');
+            if (story.mediaUrl && story.mediaType === 'video') {
+                content.innerHTML = `<video src="${story.mediaUrl}" autoplay playsinline controls class="w-full h-full object-contain"></video>`;
+            } else if (story.mediaUrl && story.mediaType === 'image') {
+                content.innerHTML = `<img src="${story.mediaUrl}" class="w-full h-full object-contain">`;
+            } else {
+                content.innerHTML = `<div class="p-8 text-center text-2xl font-bold">${story.caption}</div>`;
+            }
+
+            document.getElementById('story-viewer').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        // Render Reels Feed
+        function renderFeed() {
+            const feed = document.getElementById('reels-feed');
+            const searchQuery = (document.getElementById('feed-search-input')?.value || '').trim().toLowerCase();
+            let reels = allPosts.filter(p => p.type === 'reel');
+
+            if (searchQuery) {
+                reels = reels.filter(p => {
+                    const author = allUsers[p.authorId] || {};
+                    return (p.caption || '').toLowerCase().includes(searchQuery) ||
+                           (author.name || '').toLowerCase().includes(searchQuery) ||
+                           (author.username || p.authorId || '').toLowerCase().includes(searchQuery);
+                });
+            }
+
+            if (reels.length === 0) {
+                feed.innerHTML = `
+                    <div class="text-center py-16 bg-neutral-950 border border-neutral-900 rounded-3xl">
+                        <i data-lucide="video" class="w-12 h-12 text-neutral-700 mx-auto mb-3"></i>
+                        <p class="text-neutral-400 font-medium">${searchQuery ? 'Tiada hasil carian dijumpai.' : 'Belum ada Reel atau Video.'}</p>
+                        ${!searchQuery ? `<button onclick="openUploadModal('reel')" class="mt-4 px-5 py-2.5 bg-white text-black text-sm font-bold rounded-xl hover:bg-neutral-200 transition">Muat Naik Reel Pertama</button>` : ''}
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            feed.innerHTML = reels.map(post => {
+                const author = allUsers[post.authorId] || { name: 'Pengguna', avatarColor: 'bg-neutral-700', isVerified: false };
+                const isMe = currentAccountId && post.authorId === currentAccountId;
+                const canDelete = isMe || (currentUserData && currentUserData.isAdmin);
+                const isFollowing = currentUserData && (currentUserData.following || []).includes(post.authorId);
+                const isLiked = currentAccountId && (post.likes || []).includes(currentAccountId);
+                const isSaved = currentUserData && (currentUserData.savedPosts || []).includes(post.id);
+
+                let mediaHtml = '';
+                if (post.mediaUrl && post.mediaType === 'video') {
+                    mediaHtml = `<video src="${post.mediaUrl}" controls playsinline class="w-full max-h-[500px] bg-black object-contain rounded-2xl"></video>`;
+                } else if (post.mediaUrl && post.mediaType === 'image') {
+                    mediaHtml = `<img src="${post.mediaUrl}" class="w-full max-h-[500px] bg-black object-contain rounded-2xl">`;
+                } else {
+                    mediaHtml = `<div class="w-full py-20 px-6 bg-gradient-to-br from-neutral-900 via-black to-blue-950/40 rounded-2xl text-center text-xl font-bold border border-neutral-800/50">${post.caption}</div>`;
+                }
+
+                return `
+                    <article class="bg-neutral-950 border border-neutral-900 rounded-3xl overflow-hidden">
+                        <div class="p-4 flex items-center justify-between">
+                            <div onclick="openViewProfile('${post.authorId}')" class="flex items-center gap-3 cursor-pointer group">
+                                ${getAvatarHtml(author, 'w-10 h-10', 'text-sm')}
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-sm group-hover:underline">${author.name}</span>
+                                        ${author.isVerified ? `<svg class="w-4 h-4"><use href="#verified-badge"></use></svg>` : ''}
+                                    </div>
+                                    <span class="text-xs text-neutral-500">@${author.username || post.authorId}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${!isMe ? `
+                                    <button onclick="toggleFollow('${post.authorId}')" class="px-4 py-1.5 rounded-xl text-xs font-bold transition ${isFollowing ? 'bg-neutral-800 text-neutral-300' : 'bg-white text-black hover:bg-neutral-200'}">
+                                        ${isFollowing ? 'Following' : 'Follow'}
+                                    </button>
+                                ` : ''}
+                                ${canDelete ? `
+                                    <button onclick="deletePost('${post.id}')" title="Padam Reel" class="p-2 text-neutral-500 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="px-4">${mediaHtml}</div>
+
+                        <div class="p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-5">
+                                    <button onclick="toggleLike('${post.id}')" class="flex items-center gap-1.5 group transition">
+                                        <i data-lucide="heart" class="w-6 h-6 ${isLiked ? 'fill-rose-500 text-rose-500' : 'text-neutral-300 group-hover:text-white'}"></i>
+                                        <span class="text-sm font-semibold">${(post.likes || []).length}</span>
+                                    </button>
+                                    <button onclick="openCommentsModal('${post.id}')" class="flex items-center gap-1.5 group transition">
+                                        <i data-lucide="message-circle" class="w-6 h-6 text-neutral-300 group-hover:text-white"></i>
+                                        <span class="text-sm font-semibold">${(post.comments || []).length}</span>
+                                    </button>
+                                    <button onclick="sharePost('${post.id}')" class="flex items-center gap-1.5 group transition">
+                                        <i data-lucide="share-2" class="w-6 h-6 text-neutral-300 group-hover:text-white"></i>
+                                        <span class="text-sm font-semibold">${post.shares || 0}</span>
+                                    </button>
+                                </div>
+                                <button onclick="toggleBookmark('${post.id}')" title="Simpan Reel" class="p-1 group transition">
+                                    <i data-lucide="bookmark" class="w-6 h-6 ${isSaved ? 'fill-white text-white' : 'text-neutral-400 group-hover:text-white'}"></i>
+                                </button>
+                            </div>
+                            <p class="text-sm text-neutral-200">
+                                <span class="font-bold mr-1.5">${author.name}</span>${post.caption}
+                            </p>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Delete Post
+        window.deletePost = async (postId) => {
+            try {
+                if (useFirebase && db) {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_posts', postId));
+                } else {
+                    const store = readLocalDB();
+                    store.posts = (store.posts || []).filter(p => p.id !== postId);
+                    writeLocalDB(store);
+                    syncFromLocalDB();
+                }
+                showToast("Reel berjaya dipadam.", "info");
+            } catch (err) {
+                showToast("Gagal memadam Reel.", "error");
+            }
+        };
+
+        // Bookmark Reel
+        window.toggleBookmark = async (postId) => {
+            if (!currentAccountId || !currentUserData) return;
+            const saved = currentUserData.savedPosts || [];
+            const isSaved = saved.includes(postId);
+            const nextSaved = isSaved ? saved.filter(id => id !== postId) : [...saved, postId];
+
+            try {
+                if (useFirebase && db) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', currentAccountId), {
+                        savedPosts: isSaved ? arrayRemove(postId) : arrayUnion(postId)
+                    });
+                } else {
+                    const store = readLocalDB();
+                    store.users[currentAccountId].savedPosts = nextSaved;
+                    writeLocalDB(store);
+                    syncFromLocalDB();
+                }
+                showToast(isSaved ? "Reel dibuang dari simpanan." : "Reel disimpan!", "success");
+            } catch (err) {
+                showToast("Gagal menyimpan Reel.", "error");
+            }
+        };
+
+        // Profile Subtabs
+        window.switchProfileSubtab = (subtab) => {
+            currentProfileSubtab = subtab;
+            const bReels = document.getElementById('profile-subtab-reels');
+            const bSaved = document.getElementById('profile-subtab-saved');
+            if (subtab === 'reels') {
+                bReels.className = 'font-bold text-sm text-white flex items-center gap-2 border-b-2 border-white pb-2 -mb-2.5';
+                bSaved.className = 'font-bold text-sm text-neutral-500 hover:text-white flex items-center gap-2 pb-2 -mb-2.5 transition';
+            } else {
+                bSaved.className = 'font-bold text-sm text-white flex items-center gap-2 border-b-2 border-white pb-2 -mb-2.5';
+                bReels.className = 'font-bold text-sm text-neutral-500 hover:text-white flex items-center gap-2 pb-2 -mb-2.5 transition';
+            }
+            renderProfileReels();
+        };
+
+        // Render Profile Reels Grid
+        function renderProfileReels() {
+            const grid = document.getElementById('profile-reels-grid');
+            const countEl = document.getElementById('profile-posts-count');
+            if (!currentAccountId) {
+                countEl.textContent = '0';
+                grid.innerHTML = '';
+                return;
+            }
+            const myReels = allPosts.filter(p => p.type === 'reel' && String(p.authorId).toLowerCase() === String(currentAccountId).toLowerCase());
+            countEl.textContent = myReels.length;
+
+            const savedIds = (currentUserData && currentUserData.savedPosts) ? currentUserData.savedPosts : [];
+            const displayList = currentProfileSubtab === 'saved'
+                ? allPosts.filter(p => savedIds.includes(p.id))
+                : myReels;
+
+            if (displayList.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center text-neutral-500 py-8 text-sm">${currentProfileSubtab === 'saved' ? 'Tiada Reel disimpan lagi.' : 'Anda belum memuat naik sebarang Reel.'}</p>`;
+                return;
+            }
+            grid.innerHTML = displayList.map(r => `
+                <div class="aspect-[9/16] bg-neutral-900 rounded-2xl overflow-hidden border border-neutral-800 relative flex items-center justify-center p-2 text-center">
+                    ${r.mediaUrl && r.mediaType === 'video' ? `<video src="${r.mediaUrl}" class="w-full h-full object-cover absolute inset-0"></video>` : `<span class="text-xs font-medium text-neutral-300 line-clamp-3">${r.caption}</span>`}
+                    <div class="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1">
+                        <i data-lucide="heart" class="w-3 h-3 fill-rose-500 text-rose-500"></i> ${(r.likes || []).length}
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Send Notification
+        async function createNotification(toUserId, text) {
+            if (!currentAccountId || !currentUserData || toUserId === currentAccountId) return;
+            const notif = {
+                id: 'notif_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                toUserId,
+                fromUserId: currentAccountId,
+                text,
+                read: false,
+                createdAt: Date.now()
+            };
+            try {
+                if (useFirebase && db) await addDoc(notifsCol(), notif);
+                else {
+                    const store = readLocalDB();
+                    store.notifications = store.notifications || [];
+                    store.notifications.push(notif);
+                    writeLocalDB(store);
+                    syncFromLocalDB();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        // Follow, Like, Share
+        window.toggleFollow = async (targetUserId) => {
+            if (!currentAccountId || !currentUserData) {
+                showToast("Sila log masuk dahulu.", "error");
+                return;
+            }
+            const following = currentUserData.following || [];
+            const isFollowing = following.includes(targetUserId);
+
+            try {
+                if (useFirebase && db) {
+                    const myRef = doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', currentAccountId);
+                    const targetRef = doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', targetUserId);
+                    if (isFollowing) {
+                        await updateDoc(myRef, { following: arrayRemove(targetUserId) });
+                        await updateDoc(targetRef, { followers: arrayRemove(currentAccountId) });
+                    } else {
+                        await updateDoc(myRef, { following: arrayUnion(targetUserId) });
+                        await updateDoc(targetRef, { followers: arrayUnion(currentAccountId) });
+                        createNotification(targetUserId, `${currentUserData.name} mula mengikuti anda.`);
+                    }
+                } else {
+                    const store = readLocalDB();
+                    const meObj = store.users[currentAccountId];
+                    const targetObj = store.users[targetUserId];
+                    if (meObj && targetObj) {
+                        meObj.following = meObj.following || [];
+                        targetObj.followers = targetObj.followers || [];
+                        if (isFollowing) {
+                            meObj.following = meObj.following.filter(id => id !== targetUserId);
+                            targetObj.followers = targetObj.followers.filter(id => id !== currentAccountId);
+                        } else {
+                            meObj.following.push(targetUserId);
+                            targetObj.followers.push(currentAccountId);
+                            createNotification(targetUserId, `${currentUserData.name} mula mengikuti anda.`);
+                        }
+                        writeLocalDB(store);
+                        syncFromLocalDB();
+                    }
+                }
+            } catch (err) {
+                console.error("Follow error:", err);
+                showToast("Gagal mengemas kini status follow.", "error");
+            }
+        };
+
+        window.toggleLike = async (postId) => {
+            if (!currentAccountId) {
+                showToast("Sila log masuk dahulu untuk Like.", "error");
+                return;
+            }
+            const post = allPosts.find(p => p.id === postId);
+            if (!post) {
+                showToast("Reel tidak dijumpai.", "error");
+                return;
+            }
+            const likes = Array.isArray(post.likes) ? post.likes : [];
+            const isLiked = likes.includes(currentAccountId);
+            const nextLikes = isLiked ? likes.filter(id => id !== currentAccountId) : [...likes, currentAccountId];
+
+            // Kemas kini UI serta-merta (optimistic update)
+            post.likes = nextLikes;
+            renderFeed();
+            renderProfileReels();
+
+            try {
+                if (useFirebase && db) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_posts', postId), {
+                        likes: isLiked ? arrayRemove(currentAccountId) : arrayUnion(currentAccountId)
+                    });
+                } else {
+                    const store = readLocalDB();
+                    const pObj = (store.posts || []).find(p => p.id === postId);
+                    if (pObj) {
+                        pObj.likes = nextLikes;
+                        writeLocalDB(store);
+                    }
+                }
+                if (!isLiked && post.authorId !== currentAccountId) {
+                    createNotification(post.authorId, `${currentUserData.name} menyukai Reel anda.`);
+                }
+            } catch (err) {
+                console.error("Like error:", err);
+                // Kembalikan state jika gagal
+                post.likes = likes;
+                renderFeed();
+                renderProfileReels();
+                showToast("Gagal menyukai Reel. Sila cuba lagi.", "error");
+            }
+        };
+
+        window.sharePost = async (postId) => {
+            const post = allPosts.find(p => p.id === postId);
+            if (!post) return;
+            const nextShares = (post.shares || 0) + 1;
+            post.shares = nextShares;
+            renderFeed();
+
+            try {
+                if (useFirebase && db) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_posts', postId), { shares: nextShares });
+                } else {
+                    const store = readLocalDB();
+                    const pObj = (store.posts || []).find(p => p.id === postId);
+                    if (pObj) {
+                        pObj.shares = nextShares;
+                        writeLocalDB(store);
+                    }
+                }
+                showToast("Pautan Reel telah dikongsi!", "success");
+            } catch (err) {
+                console.error("Share error:", err);
+                showToast("Gagal berkongsi.", "error");
+            }
+        };
+
+        // Comments Modal
+        window.openCommentsModal = (postId) => {
+            document.getElementById('active-comment-post-id').value = postId;
+            renderComments(postId);
+            document.getElementById('comments-modal').classList.remove('hidden');
+        };
+
+        function renderComments(postId) {
+            const post = allPosts.find(p => p.id === postId);
+            const list = document.getElementById('comments-list');
+            const comments = (post && Array.isArray(post.comments)) ? post.comments : [];
+            if (comments.length === 0) {
+                list.innerHTML = `<p class="text-center text-neutral-500 text-sm py-8">Belum ada komen. Jadilah yang pertama!</p>`;
+                return;
+            }
+            list.innerHTML = comments.map(c => {
+                const author = allUsers[c.userId] || { name: c.userName || 'Pengguna', isVerified: false };
+                return `
+                    <div class="flex gap-3">
+                        <button type="button" onclick="closeModal('comments-modal'); openViewProfile('${c.userId}')" class="shrink-0">
+                            ${getAvatarHtml(author, 'w-8 h-8', 'text-xs')}
+                        </button>
+                        <div>
+                            <div onclick="closeModal('comments-modal'); openViewProfile('${c.userId}')" class="flex items-center gap-1 cursor-pointer group">
+                                <span class="font-bold text-xs group-hover:underline">${author.name}</span>
+                                ${author.isVerified ? `<svg class="w-3.5 h-3.5"><use href="#verified-badge"></use></svg>` : ''}
+                            </div>
+                            <p class="text-sm text-neutral-300 mt-0.5">${c.text}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('comment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const postId = document.getElementById('active-comment-post-id').value;
+            const input = document.getElementById('comment-input');
+            const text = input.value.trim();
+            if (!text || !currentAccountId || !currentUserData) {
+                showToast("Sila log masuk & tulis komen.", "error");
+                return;
+            }
+
+            const post = allPosts.find(p => p.id === postId);
+            if (!post) {
+                showToast("Reel tidak dijumpai.", "error");
+                return;
+            }
+
+            const commentObj = {
+                id: 'cmt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                userId: currentAccountId,
+                userName: currentUserData.name,
+                text,
+                createdAt: Date.now()
+            };
+
+            // Kemas kini UI serta-merta
+            post.comments = Array.isArray(post.comments) ? [...post.comments, commentObj] : [commentObj];
+            input.value = '';
+            renderComments(postId);
+            renderFeed();
+
+            try {
+                if (useFirebase && db) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_posts', postId), {
+                        comments: arrayUnion(commentObj)
+                    });
+                } else {
+                    const store = readLocalDB();
+                    const pObj = (store.posts || []).find(p => p.id === postId);
+                    if (pObj) {
+                        pObj.comments = Array.isArray(pObj.comments) ? [...pObj.comments, commentObj] : [commentObj];
+                        writeLocalDB(store);
+                    }
+                }
+                if (post.authorId !== currentAccountId) {
+                    createNotification(post.authorId, `${currentUserData.name} mengomen: "${text}"`);
+                }
+                showToast("Komen berjaya dihantar!", "success");
+            } catch (err) {
+                console.error("Comment error:", err);
+                showToast("Gagal menghantar komen.", "error");
+            }
+        });
+
+        // Direct Messages (DM)
+        function renderDmUsers() {
+            const list = document.getElementById('dm-users-list');
+            if (!list || !currentAccountId) return;
+            const others = Object.values(allUsers).filter(u => u.id !== currentAccountId);
+            if (others.length === 0) {
+                list.innerHTML = `<p class="text-xs text-neutral-500 text-center py-6">Tiada pengguna lain lagi.</p>`;
+                return;
+            }
+            list.innerHTML = others.map(u => `
+                <button onclick="openDmChat('${u.id}')" class="w-full flex items-center gap-3 p-2.5 rounded-2xl transition ${activeDmUserId === u.id ? 'bg-neutral-800' : 'hover:bg-neutral-900'} text-left">
+                    ${getAvatarHtml(u, 'w-9 h-9', 'text-xs')}
+                    <div class="overflow-hidden">
+                        <div class="flex items-center gap-1">
+                            <span class="font-bold text-sm truncate">${u.name}</span>
+                            ${u.isVerified ? `<svg class="w-3.5 h-3.5 shrink-0"><use href="#verified-badge"></use></svg>` : ''}
+                        </div>
+                        <span class="text-[11px] text-neutral-500 truncate block">@${u.username || u.id}</span>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        window.openDmChat = (userId) => {
+            activeDmUserId = userId;
+            const target = allUsers[userId];
+            document.getElementById('dm-chat-header').innerHTML = target ? `Sembang bersama <span class="text-white">${target.name}</span>` : 'Sembang';
+            document.getElementById('dm-form').classList.remove('hidden');
+            renderDmUsers();
+            renderDmMessages();
+        };
+
+        function renderDmMessages() {
+            const container = document.getElementById('dm-messages-list');
+            if (!container || !currentAccountId || !activeDmUserId) return;
+            const convo = allMessages.filter(m =>
+                (m.fromId === currentAccountId && m.toId === activeDmUserId) ||
+                (m.fromId === activeDmUserId && m.toId === currentAccountId)
+            );
+            if (convo.length === 0) {
+                container.innerHTML = `<p class="text-center text-neutral-500 text-xs py-10">Mulakan perbualan sekarang!</p>`;
+                return;
+            }
+            container.innerHTML = convo.map(m => {
+                const isMine = m.fromId === currentAccountId;
+                return `
+                    <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${isMine ? 'bg-white text-black font-medium' : 'bg-neutral-900 text-white border border-neutral-800'}">
+                            ${m.text}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        document.getElementById('dm-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('dm-input');
+            const text = input.value.trim();
+            if (!text || !currentAccountId || !activeDmUserId) return;
+            const msgObj = {
+                id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                fromId: currentAccountId,
+                toId: activeDmUserId,
+                text,
+                createdAt: Date.now()
+            };
+            try {
+                if (useFirebase && db) await addDoc(messagesCol(), msgObj);
+                else {
+                    const store = readLocalDB();
+                    store.messages = store.messages || [];
+                    store.messages.push(msgObj);
+                    writeLocalDB(store);
+                    syncFromLocalDB();
+                }
+                input.value = '';
+            } catch (err) {
+                showToast("Gagal menghantar mesej.", "error");
+            }
+        });
+
+        // Notifications
+        function renderNotifications() {
+            const list = document.getElementById('notifications-list');
+            if (!list || !currentAccountId) return;
+            const mine = allNotifications.filter(n => n.toUserId === currentAccountId);
+            const hasUnread = mine.some(n => !n.read);
+            document.getElementById('desktop-notif-dot')?.classList.toggle('hidden', !hasUnread);
+            document.getElementById('mobile-notif-dot')?.classList.toggle('hidden', !hasUnread);
+
+            if (mine.length === 0) {
+                list.innerHTML = `<p class="text-center text-neutral-500 py-8 text-sm">Belum ada notifikasi baharu.</p>`;
+                return;
+            }
+            list.innerHTML = mine.map(n => {
+                const fromUser = allUsers[n.fromUserId] || { name: 'Pengguna' };
+                return `
+                    <div class="flex items-center gap-3 p-3 rounded-2xl border ${n.read ? 'bg-neutral-950 border-neutral-900' : 'bg-neutral-900/80 border-neutral-700'}">
+                        ${getAvatarHtml(fromUser, 'w-10 h-10', 'text-xs')}
+                        <p class="text-sm text-neutral-200 flex-1">${n.text}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.markNotificationsRead = async () => {
+            if (!currentAccountId) return;
+            if (useFirebase && db) {
+                const unread = allNotifications.filter(n => n.toUserId === currentAccountId && !n.read);
+                for (const n of unread) {
+                    try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_notifications', n.id), { read: true }); } catch (e) {}
+                }
+            } else {
+                const store = readLocalDB();
+                (store.notifications || []).forEach(n => { if (n.toUserId === currentAccountId) n.read = true; });
+                writeLocalDB(store);
+                syncFromLocalDB();
+            }
+            showToast("Semua notifikasi ditanda dibaca.", "info");
+        };
+
+        // Admin Panel
+        function renderAdminPanel() {
+            const tbody = document.getElementById('admin-users-list');
+            const usersArr = Object.values(allUsers);
+            document.getElementById('admin-total-users').textContent = usersArr.length;
+
+            tbody.innerHTML = usersArr.map(u => `
+                <tr class="hover:bg-neutral-900/40 transition">
+                    <td class="px-5 py-4">
+                        <div onclick="openViewProfile('${u.id}')" class="flex items-center gap-3 cursor-pointer group">
+                            ${getAvatarHtml(u, 'w-9 h-9', 'text-xs')}
+                            <div>
+                                <div class="flex items-center gap-1.5 font-semibold">
+                                    <span class="group-hover:underline">${u.name}</span>
+                                    ${u.isVerified ? `<svg class="w-4 h-4"><use href="#verified-badge"></use></svg>` : ''}
+                                </div>
+                                <span class="text-[11px] text-neutral-500">${u.isAdmin ? 'Admin' : 'Ahli'}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-5 py-4">
+                        ${u.isBanned 
+                            ? `<span class="px-2.5 py-1 bg-red-500/20 text-red-400 rounded-lg text-xs font-bold">Disekat</span>` 
+                            : `<span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 rounded-lg text-xs font-bold">Aktif</span>`}
+                    </td>
+                    <td class="px-5 py-4 text-neutral-400 font-semibold">${(u.followers || []).length}</td>
+                    <td class="px-5 py-4 text-right space-x-2">
+                        <button onclick="adminToggleVerify('${u.id}', ${!!u.isVerified})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${u.isVerified ? 'bg-neutral-800 text-neutral-300' : 'bg-blue-600 hover:bg-blue-500 text-white'}">
+                            ${u.isVerified ? 'Tarik Tick' : 'Beri Blue Tick'}
+                        </button>
+                        <button onclick="adminToggleBan('${u.id}', ${!!u.isBanned})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${u.isBanned ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white'}">
+                            ${u.isBanned ? 'Unban' : 'Ban Akaun'}
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.adminToggleVerify = async (uid, currentState) => {
+            try {
+                if (useFirebase && db) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', uid), { isVerified: !currentState });
+                } else {
+                    const store = readLocalDB();
+                    if (store.users[uid]) {
+                        store.users[uid].isVerified = !currentState;
+                        writeLocalDB(store);
+                        syncFromLocalDB();
+                    }
+                }
+                showToast(!currentState ? "Blue Tick berjaya diberikan!" : "Blue Tick telah ditarik.", "success");
+            } catch (err) {
+                showToast("Gagal mengemas kini status.", "error");
+            }
+        };
+
+        window.adminToggleBan = async (uid, currentState) => {
+            try {
+                if (useFirebase && db) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'underplus_users', uid), { isBanned: !currentState });
+                } else {
+                    const store = readLocalDB();
+                    if (store.users[uid]) {
+                        store.users[uid].isBanned = !currentState;
+                        writeLocalDB(store);
+                        syncFromLocalDB();
+                    }
+                }
+                showToast(!currentState ? "Akaun telah disekat (Banned)." : "Sekatan akaun telah dibuka.", "info");
+            } catch (err) {
+                showToast("Gagal mengemas kini sekatan.", "error");
+            }
+        };
+
+        // Live Streaming with Camera
+        window.openLiveModal = async () => {
+            document.getElementById('live-modal').classList.remove('hidden');
+            try {
+                liveStreamObj = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                document.getElementById('live-video-preview').srcObject = liveStreamObj;
+                showToast("Siaran langsung kamera aktif!", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Tidak dapat mengakses kamera. Sila benarkan kebenaran kamera.", "error");
+            }
+        };
+
+        window.stopLiveStream = () => {
+            if (liveStreamObj) {
+                liveStreamObj.getTracks().forEach(track => track.stop());
+                liveStreamObj = null;
+            }
+            document.getElementById('live-modal').classList.add('hidden');
+            showToast("Siaran langsung tamat.", "info");
+        };
+
+        document.getElementById('live-comment-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('live-comment-input');
+            const text = input.value.trim();
+            if (!text || !currentUserData) return;
+            const chat = document.getElementById('live-chat');
+            const div = document.createElement('div');
+            div.className = 'bg-black/50 backdrop-blur rounded-xl px-3 py-2 inline-block';
+            div.innerHTML = `<span class="font-bold text-white">${currentUserData.name}:</span> ${text}`;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+            input.value = '';
+        });
+
+        // View Other User Profile Modal
+        let activeViewProfileId = null;
+
+        window.openViewProfile = (userId) => {
+            if (!userId) return;
+            if (currentAccountId && userId === currentAccountId) {
+                closeModal('view-profile-modal');
+                switchTab('profile');
+                return;
+            }
+            activeViewProfileId = userId;
+            renderViewProfile(userId);
+            document.getElementById('view-profile-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.renderViewProfile = (userId) => {
+            const container = document.getElementById('view-profile-content');
+            const user = allUsers[userId];
+            if (!container || !user) {
+                if (container) container.innerHTML = `<p class="text-center text-neutral-500 py-10 text-sm">Profil pengguna tidak dijumpai.</p>`;
+                return;
+            }
+
+            const isFollowing = currentUserData && (currentUserData.following || []).includes(userId);
+            const userReels = allPosts.filter(p => p.type === 'reel' && String(p.authorId).toLowerCase() === String(userId).toLowerCase());
+
+            const reelsHtml = userReels.length === 0
+                ? `<p class="col-span-full text-center text-neutral-500 py-8 text-sm">Pengguna ini belum memuat naik sebarang Reel.</p>`
+                : userReels.map(r => `
+                    <div class="aspect-[9/16] bg-neutral-900 rounded-2xl overflow-hidden border border-neutral-800 relative flex items-center justify-center p-2 text-center">
+                        ${r.mediaUrl && r.mediaType === 'video' ? `<video src="${r.mediaUrl}" class="w-full h-full object-cover absolute inset-0"></video>` : `<span class="text-xs font-medium text-neutral-300 line-clamp-3">${r.caption}</span>`}
+                        <div class="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1">
+                            <i data-lucide="heart" class="w-3 h-3 fill-rose-500 text-rose-500"></i> ${(r.likes || []).length}
+                        </div>
+                    </div>
+                `).join('');
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row items-center gap-5 mb-6">
+                    ${getAvatarHtml(user, 'w-24 h-24', 'text-3xl', 'border-4 border-neutral-900')}
+                    <div class="text-center sm:text-left flex-1">
+                        <div class="flex items-center justify-center sm:justify-start gap-2">
+                            <h2 class="text-2xl font-bold">${user.name}</h2>
+                            ${user.isVerified ? `<svg class="w-6 h-6"><use href="#verified-badge"></use></svg>` : ''}
+                        </div>
+                        <p class="text-sm text-neutral-400 font-medium">@${user.username || userId}</p>
+                        ${user.bio ? `<p class="text-sm text-neutral-300 mt-2">${user.bio}</p>` : ''}
+                        ${user.link ? `<a href="${user.link}" target="_blank" class="text-xs text-blue-400 hover:underline mt-1 inline-block">${user.link}</a>` : ''}
+                        <p class="text-xs text-neutral-500 mt-1 uppercase tracking-wider font-semibold">${user.isAdmin ? 'PENTADBIR (ADMIN)' : 'AHLI UNDERPLUS'}</p>
+
+                        <div class="flex items-center justify-center sm:justify-start gap-6 mt-4 pt-4 border-t border-neutral-900">
+                            <div>
+                                <span class="font-bold text-lg block">${userReels.length}</span>
+                                <span class="text-xs text-neutral-500">Reels</span>
+                            </div>
+                            <div>
+                                <span class="font-bold text-lg block">${(user.followers || []).length}</span>
+                                <span class="text-xs text-neutral-500">Followers</span>
+                            </div>
+                            <div>
+                                <span class="font-bold text-lg block">${(user.following || []).length}</span>
+                                <span class="text-xs text-neutral-500">Following</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mb-6">
+                    <button onclick="toggleFollow('${userId}').then(() => renderViewProfile('${userId}'))" class="flex-1 py-2.5 px-4 rounded-2xl text-sm font-bold transition ${isFollowing ? 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700' : 'bg-white text-black hover:bg-neutral-200'}">
+                        ${isFollowing ? 'Following' : 'Follow'}
+                    </button>
+                    <button onclick="closeModal('view-profile-modal'); switchTab('dm'); openDmChat('${userId}')" class="flex-1 py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-2xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <i data-lucide="message-square" class="w-4 h-4"></i> Mesej (DM)
+                    </button>
+                </div>
+
+                <div class="border-t border-neutral-900 pt-4">
+                    <h4 class="font-bold text-sm mb-3 flex items-center gap-2"><i data-lucide="grid" class="w-4 h-4"></i> Reels</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${reelsHtml}</div>
+                </div>
+            `;
+            lucide.createIcons();
+        };
+
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
